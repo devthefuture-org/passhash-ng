@@ -1,0 +1,191 @@
+(function(){
+  var settings;
+
+  // Listen to both inputs and the algorithm <select>
+  var inputs = document.querySelectorAll("input, select")
+  var hash = document.getElementById("hash")
+  var key = document.querySelector("#key")
+  var tag = document.querySelector("#tag")
+  var unmask = document.querySelector("#unmask")
+  var unmasklabel = document.querySelector("#unmasklabel")
+  var settings = document.querySelector("#settings")
+  var options = document.querySelector("#options")
+  var bump = document.querySelector("#bump")
+  var copy = document.querySelector("#copy")
+  var algo = document.querySelector("#algo")
+  var showhint = document.querySelector("#showhint")
+  var hint = document.querySelector("#hint")
+
+  function generateConfig(e) {
+    var cfg = '';
+    var elements = document.querySelectorAll("input");
+    for(var i = 0, element; element = elements[i]; i++) {
+      if(element.checked === true && element.id != 'unmask'){
+        cfg += element.value;
+      }
+    }
+    return cfg;
+  }
+
+
+  var notyf = new Notyf();
+  async function copyTextToClipboard() {
+    if(!hash.value.length){
+      return;
+    }
+
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(hash.value);
+        notyf.confirm('Password copied to clipboard');
+        return;
+      }
+    } catch (e) {
+      // Fall back to execCommand path below
+    }
+
+    // Fallback for older browsers: select + execCommand
+    try {
+      hash.focus();
+      hash.setSelectionRange(0, hash.value.length);
+      if (document.execCommand('copy')) {
+        notyf.confirm('Password copied to clipboard');
+      } else {
+        notyf.confirm('Unable to copy password to clipboard, press CTRL+C manually');
+      }
+    } catch (e2) {
+      notyf.confirm('Unable to copy password to clipboard, press CTRL+C manually');
+    }
+  }
+
+  function main() {
+
+    var cfg = generateConfig()
+
+    var num = cfg.replace( /^\D+/g, '');
+    var elements = document.querySelectorAll("input");
+    for(var i = 0, element; element = elements[i]; i++) {
+      if(typeof element.type !== 'undefined' && element.type == 'radio') {
+        element.checked = element.value == num ? true : false;
+      }
+      else if (typeof element.type !== 'undefined' && element.type == 'checkbox' && element.id != 'unmask') {
+        element.checked = cfg.indexOf(element.value) != -1 ? true : false;
+      }
+    }
+
+    unmask.classList.remove('hidden');
+    unmasklabel.classList.remove('hidden');
+
+    bump.addEventListener('click', function(e){
+      tag.value = PassHashCommon.bumpSiteTag(tag.value);
+      hashChange()
+    });
+
+    copy.addEventListener('click', function(e){
+      copyTextToClipboard();
+    });
+
+    unmask.addEventListener('click', function(e){
+      if(this.checked) {
+        key.setAttribute('type', 'text');
+      }
+      else {
+        key.setAttribute('type', 'password');
+      }
+    });
+    options.addEventListener('click', function(e){
+      if(settings.classList.contains('hidden')){
+        settings.classList.remove('hidden');
+        options.value = 'Options <<';
+      }
+      else {
+        settings.classList.add('hidden');
+        options.value = 'Options >>';
+      }
+    });
+
+    // Options are visible by default
+    if (settings && settings.classList.contains('hidden')) {
+      settings.classList.remove('hidden');
+    }
+    if (options) {
+      options.value = 'Options <<';
+    }
+
+    var hashChangeToken = 0;
+    async function hashChange(e){
+      var token = ++hashChangeToken;
+    var cfg = generateConfig();
+    var hashWordSize = cfg.replace( /^\D+/g, '');
+      var requireDigit = ( cfg.indexOf('d') != -1 ? true : false );
+      var requirePunctuation = ( cfg.indexOf('p') != -1 ? true : false );
+      var requireMixedCase = ( cfg.indexOf('m') != -1 ? true : false );
+      var restrictSpecial = ( cfg.indexOf('r') != -1 ? true : false );
+      var restrictDigits = ( cfg.indexOf('g') != -1 ? true : false );
+      var hashValue = ''
+
+      // Optional 2-character hint for verifying you typed the same master key.
+      // SECURITY NOTE: this is additional information derived from the master key.
+      var hintValue = '--'
+      if (hint && showhint && showhint.checked && key.value) {
+        if (algo && algo.value === 'v1') {
+          hintValue = PassHashCommon.generateHashWord(key.value, key.value, 2, true, false, true, false, false);
+        } else {
+          try {
+            // Derive a tiny deterministic hint under v2.
+            // Use a fixed sitetag so it never collides with real site tags.
+            hintValue = await PassHashV2.generateHashWord('passhash-ng:hint', key.value, 2, true, false, true, true, false);
+          } catch (eHint) {
+            hintValue = '--'
+          }
+        }
+        hint.classList.remove('hidden');
+      } else if (hint) {
+        hint.classList.add('hidden');
+      }
+      if (hint) {
+        hint.innerText = hintValue;
+      }
+
+      if(key.value && tag.value) {
+        if (algo && algo.value === 'v1') {
+          hashValue = PassHashCommon.generateHashWord(tag.value, key.value, hashWordSize, requireDigit, requirePunctuation, requireMixedCase, restrictSpecial, restrictDigits);
+        } else {
+          try {
+            hashValue = await PassHashV2.generateHashWord(tag.value, key.value, parseInt(hashWordSize, 10), requireDigit, requirePunctuation, requireMixedCase, restrictSpecial, restrictDigits);
+          } catch (err) {
+            hashValue = '';
+            if (token === hashChangeToken) {
+              notyf.confirm('Unable to generate v2 password (WebCrypto error)');
+            }
+          }
+        }
+      }
+
+      // Prevent stale async results from overwriting newer ones
+      if (token !== hashChangeToken) {
+        return;
+      }
+      hash.value = hashValue
+    }
+    function selectAll(){
+      this.setSelectionRange(0, this.value.length)
+    }
+
+    Array.from(inputs).forEach(function(input){
+      input.addEventListener('input', hashChange);
+      input.addEventListener('change', hashChange);
+    })
+
+    hash.addEventListener('click', selectAll)
+    hash.addEventListener('focus', selectAll)
+
+    setTimeout(function(){
+      var el = document.querySelector('.pwdbtn');
+      if (el && el.remove) el.remove();
+    },1000)
+  }
+
+  main()
+
+})()

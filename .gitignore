@@ -1,0 +1,20 @@
+# OS / editor
+.DS_Store
+*.swp
+*.swo
+*.tmp
+
+# Devbox / Nix
+.devbox/
+devbox.d/
+
+# Rust
+**/target/
+
+# Generated artifacts
+/passhash-ng
+/dist/
+
+# Logs
+*.log
+

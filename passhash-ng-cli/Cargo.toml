@@ -1,0 +1,32 @@
+[package]
+name = "passhash-ng"
+version = "0.1.0"
+edition = "2021"
+license = "MPL-2.0"
+description = "Deterministic per-site password generator (PassHash NG)"
+
+[dependencies]
+anyhow = "1.0"
+base64 = "0.22"
+clap = { version = "4.5", features = ["derive"] }
+hmac = "0.12"
+pbkdf2 = "0.12"
+rpassword = "7.3"
+sha1 = "0.10"
+sha2 = "0.10"
+zeroize = { version = "1.7", features = ["zeroize_derive"] }
+
+[dev-dependencies]
+hex = "0.4"
+
+# Optional packaging metadata for cargo-deb.
+[package.metadata.deb]
+maintainer = "passhash-ng"
+copyright = "2026"
+license-file = ["../LICENSE", "0"]
+assets = [
+  ["target/x86_64-unknown-linux-musl/release/passhash-ng", "usr/bin/passhash-ng", "755"],
+  ["../plans/cli-rust-plan.md", "usr/share/doc/passhash-ng/cli-rust-plan.md", "644"],
+  ["../plans/security-review.md", "usr/share/doc/passhash-ng/security-review.md", "644"],
+]
+

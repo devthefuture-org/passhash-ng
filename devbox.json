@@ -1,0 +1,17 @@
+{
+  "packages": [
+    "rustup",
+    "pkg-config",
+    "openssl",
+    "musl",
+    "musl.dev",
+    "gcc",
+    "gnumake"
+  ],
+  "shell": {
+    "init_hook": [
+      "echo 'Devbox shell initialized. Use rustup to install stable and the musl target.'"
+    ]
+  }
+}
+
