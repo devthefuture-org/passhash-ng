@@ -1,7 +1,8 @@
 # Password Hasher NG
 
 Deterministic per-site password generator: one memorized master key + a public site
-tag → a reproducible strong password. Nothing is stored, nothing leaves the page.
+tag → a reproducible strong password. No input is ever stored or sent — nothing
+leaves the page (the only thing kept locally is the UI theme preference).
 
 Continuation of [Password Hasher](https://addons.mozilla.org/firefox/addon/password-hasher/)
 by Steve Cooper (2006), with a hardened v2 algorithm and a native CLI.

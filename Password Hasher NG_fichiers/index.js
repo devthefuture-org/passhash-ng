@@ -191,6 +191,30 @@
       await hashChange();
       copyTextToClipboard();
     });
+
+    // Theme override: '' = follow system; persisted per-site
+    var themeBtns = document.querySelectorAll('.theme-btn');
+    function applyTheme(t, persist){
+      if (t === 'light' || t === 'dark') {
+        document.documentElement.dataset.theme = t;
+      } else {
+        t = '';
+        delete document.documentElement.dataset.theme;
+      }
+      if (persist) {
+        try {
+          if (t) localStorage.setItem('passhash-ng:theme', t);
+          else localStorage.removeItem('passhash-ng:theme');
+        } catch (e) { /* storage unavailable (private mode): theme stays session-only */ }
+      }
+      themeBtns.forEach(function(b){
+        b.setAttribute('aria-pressed', String((b.dataset.themeSet || '') === t));
+      });
+    }
+    themeBtns.forEach(function(b){
+      b.addEventListener('click', function(){ applyTheme(this.dataset.themeSet, true); });
+    });
+    applyTheme(document.documentElement.dataset.theme || '', false);
   }
 
   main()
