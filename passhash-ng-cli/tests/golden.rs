@@ -28,6 +28,24 @@ fn v1_browser_crosschecked_vectors() {
 }
 
 #[test]
+fn v1_small_lengths_match_browser() {
+    // len < reserved(4) skips the injection presence-scan in JS (the loop
+    // condition is false for negatives); Rust must not underflow there.
+    // The len=2 shape is exactly what --hint derives. Web-derived vectors.
+    let tiny: &[(usize, &str)] = &[(1, "c"), (2, "uD"), (3, "Xd'"), (27, "LUSoGtOYF8Obtcpo9t6dRPzsx/c")];
+    for (len, expect) in tiny {
+        let out = v1::generate_hashword("example.com", "test-master-key", *len, true, true, true, false, false);
+        assert_eq!(&out, expect, "v1 mismatch at len={len}");
+    }
+    // Hint construction (key as both site and master), as index.js/main.rs do.
+    let hints: &[(&str, &str)] = &[("test-master-key", "gN"), ("x", "aW"), ("pässwörd", "qC")];
+    for (key, expect) in hints {
+        let out = v1::generate_hashword(key, key, 2, true, false, true, false, false);
+        assert_eq!(&out, expect, "v1 hint mismatch for key={key}");
+    }
+}
+
+#[test]
 fn v2_deterministic() {
     let out1 = v2::generate_hashword(
         "example.com",

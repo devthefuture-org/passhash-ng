@@ -15,7 +15,7 @@ enum Algo {
 #[command(about = "Deterministic per-site password generator (PassHash NG)")]
 struct Cli {
     /// Site tag / domain label
-    #[arg(long)]
+    #[arg(long, allow_hyphen_values = true)]
     site: String,
 
     /// Algorithm version
@@ -70,7 +70,8 @@ struct Cli {
     #[arg(long, default_value_t = false)]
     hint: bool,
 
-    /// PBKDF2 iterations (v2 only)
+    /// PBKDF2 iterations (v2 only). The default matches the browser build;
+    /// any other value derives DIFFERENT passwords than the web tool.
     #[arg(long, default_value_t = 210_000)]
     pbkdf2_iters: u32,
 }
@@ -102,6 +103,11 @@ fn main() -> Result<()> {
 
     if cli.len < 4 {
         bail!("--len must be >= 4");
+    }
+    if matches!(cli.algo, Algo::V1) && cli.len > 27 {
+        // The v1 base is the 27-char unpadded base64 of a SHA-1 digest; the
+        // browser produces garbage (NUL bytes) past that — nothing to match.
+        bail!("--len must be <= 27 for v1 (the v1 hash is 27 base64 chars)");
     }
 
     let mut master_key = read_master_key(&cli)?;

@@ -42,8 +42,10 @@ fn inject_special_character(
     let pos0 = (seed.rem_euclid(len_out as i32)) as usize;
     let pos = (pos0 + offset) % len_out;
 
-    // Check if qualified character already present (ignore reserved block)
-    for i in 0..(len_out - reserved) {
+    // Check if qualified character already present (ignore reserved block).
+    // saturating_sub matches the JS loop, which silently skips when
+    // len_out < reserved (`i < lenOut - reserved` is false for negatives).
+    for i in 0..len_out.saturating_sub(reserved) {
         let i2 = (pos0 + reserved + i) % len_out;
         let c = bytes[i2];
         if c >= c_start && c < c_start + c_num {
@@ -54,7 +56,7 @@ fn inject_special_character(
     let mut out = bytes.to_vec();
     let inject = (((seed + bytes[pos] as i32).rem_euclid(c_num as i32)) as u8) + c_start;
     out[pos] = inject;
-    String::from_utf8_lossy(&out).to_string()
+    String::from_utf8(out).expect("v1 working string is ASCII")
 }
 
 fn remove_special_characters(s_input: &str, seed: i32, len_out: usize) -> String {
@@ -86,7 +88,7 @@ fn remove_special_characters(s_input: &str, seed: i32, len_out: usize) -> String
     if i < bytes.len() {
         out.extend_from_slice(&bytes[i..]);
     }
-    String::from_utf8_lossy(&out).to_string()
+    String::from_utf8(out).expect("v1 working string is ASCII")
 }
 
 fn convert_to_digits(s_input: &str, seed: i32, len_out: usize) -> String {
@@ -115,7 +117,7 @@ fn convert_to_digits(s_input: &str, seed: i32, len_out: usize) -> String {
     if i < bytes.len() {
         out.extend_from_slice(&bytes[i..]);
     }
-    String::from_utf8_lossy(&out).to_string()
+    String::from_utf8(out).expect("v1 working string is ASCII")
 }
 
 pub fn generate_hashword(
