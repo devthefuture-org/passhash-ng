@@ -15,9 +15,10 @@ by Steve Cooper (2006), with a hardened v2 algorithm and a native CLI.
   - **v1** (legacy): HMAC-SHA-1 construction of the original Password Hasher, kept for
     compatibility with existing passwords.
 - **CLI** — [passhash-ng-cli/](passhash-ng-cli/), a Rust implementation (static musl
-  binary, `.deb` packaging) matching both algorithms bit-for-bit. The Rust v2 is the
-  reference implementation; the browser is cross-checked against it
-  ([scripts/verify-browser-v2.js](scripts/verify-browser-v2.js)).
+  binary, `.deb` packaging) of both algorithms. The Rust v2 is the reference
+  implementation; the browser is cross-checked against it bit-for-bit
+  ([scripts/verify-browser-v2.js](scripts/verify-browser-v2.js)). For v1 legacy
+  passwords, the browser implementation is the reference.
 
 ## Security model
 

@@ -1,6 +1,4 @@
 (function(){
-  var settings;
-
   // Listen to both inputs and the algorithm <select>
   var inputs = document.querySelectorAll("input, select")
   var hash = document.getElementById("hash")
@@ -94,14 +92,8 @@
       }
     });
     options.addEventListener('click', function(e){
-      if(settings.classList.contains('hidden')){
-        settings.classList.remove('hidden');
-        options.value = 'Options <<';
-      }
-      else {
-        settings.classList.add('hidden');
-        options.value = 'Options >>';
-      }
+      var collapsed = settings.classList.toggle('hidden');
+      options.setAttribute('aria-expanded', String(!collapsed));
     });
 
     // Options are visible by default
@@ -109,12 +101,13 @@
       settings.classList.remove('hidden');
     }
     if (options) {
-      options.value = 'Options <<';
+      options.setAttribute('aria-expanded', 'true');
     }
 
     var hashChangeToken = 0;
     async function hashChange(e){
       var token = ++hashChangeToken;
+      hash.classList.add('deriving');
     var cfg = generateConfig();
     var hashWordSize = cfg.replace( /^\D+/g, '');
       var requireDigit = ( cfg.indexOf('d') != -1 ? true : false );
@@ -166,6 +159,7 @@
       if (token !== hashChangeToken) {
         return;
       }
+      hash.classList.remove('deriving');
       hash.value = hashValue
     }
     function selectAll(){
@@ -180,10 +174,23 @@
     hash.addEventListener('click', selectAll)
     hash.addEventListener('focus', selectAll)
 
-    setTimeout(function(){
-      var el = document.querySelector('.pwdbtn');
-      if (el && el.remove) el.remove();
-    },1000)
+    // Keyboard flow: Enter in the site tag jumps to the master key;
+    // Enter in the master key derives (fresh, not stale) then copies.
+    document.querySelector('form').addEventListener('submit', function(e){
+      e.preventDefault();
+    });
+    tag.addEventListener('keydown', function(e){
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        key.focus();
+      }
+    });
+    key.addEventListener('keydown', async function(e){
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      await hashChange();
+      copyTextToClipboard();
+    });
   }
 
   main()
