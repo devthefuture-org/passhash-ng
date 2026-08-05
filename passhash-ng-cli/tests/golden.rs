@@ -1,20 +1,30 @@
 use passhash_ng::{v1, v2};
 
 #[test]
-fn v1_basic_vector() {
-    // This is a sanity vector (not taken from the JS implementation).
-    // Once we add JS-crosschecked vectors, keep this as a regression test.
-    let out = v1::generate_hashword(
-        "example.com",
-        "test-master-key",
-        16,
-        true,
-        true,
-        true,
-        false,
-        false,
-    );
-    assert_eq!(out.len(), 16);
+fn v1_browser_crosschecked_vectors() {
+    // The browser is the v1 reference. Vectors derived from the actual web JS
+    // (passhash-sha1.js + passhash-common.js) via scripts/derive-v1-vectors.js.
+    // (site, master, len, digit, punct, mixed, restrict_special, digits_only, expect)
+    let cases: &[(&str, &str, usize, bool, bool, bool, bool, bool, &str)] = &[
+        // Base hash already contains a digit: the presence-scan must skip injection
+        ("example.com", "test-master-key", 16, true, true, true, false, false, "LUSoGtOYF8Ob*cpo"),
+        // No requirements: raw truncated b64 (27 chars, no padding)
+        ("example.com", "test-master-key", 16, false, false, false, false, false, "LUSoGtOYF8Obtcpo"),
+        ("example.com", "test-master-key", 16, true, true, true, true, false, "LUSoGtOYF8Obtcpo"),
+        ("example.com", "test-master-key", 16, true, true, true, false, true, "9864492238919254"),
+        ("example.com", "test-master-key", 8, true, true, true, false, false, "LUS4*taY"),
+        ("example.com", "test-master-key", 26, true, true, true, false, false, "/USoGtOYF8Obtcpo9t6dRPzsx/"),
+        ("example.com:1", "test-master-key", 16, true, true, true, false, false, "7S+lvKCPFhz1n2f7"),
+        ("wikipedia.org", "correct horse battery staple", 16, true, true, true, false, false, "z+u2rWfEJeEhykL4"),
+        // Latin-1 range chars (charCodeAt low byte == code point low byte)
+        ("café.fr", "pässwörd", 16, true, true, true, false, false, "j6V1BCGvDOD(SJp3"),
+        // Astral plane: charCodeAt sees UTF-16 surrogate pairs
+        ("weird:tag", "pässwörd-\u{1F512}-東京", 22, true, false, true, false, false, "225H8iQzZMPEC5KFEjqyLT"),
+    ];
+    for (site, master, len, d, p, m, r, g, expect) in cases {
+        let out = v1::generate_hashword(site, master, *len, *d, *p, *m, *r, *g);
+        assert_eq!(&out, expect, "v1 mismatch for site={site} master={master} len={len}");
+    }
 }
 
 #[test]

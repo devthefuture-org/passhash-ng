@@ -123,29 +123,29 @@ pub fn generate_hashword(
     }
 
     // Requirement enforcement: deterministic replacements if needed.
-    let mut needs_digit = require_digit && !out.iter().any(|c| c.is_ascii_digit());
-    let mut needs_punct = require_punct && !restrict_special && !digits_only
+    let needs_digit = require_digit && !out.iter().any(|c| c.is_ascii_digit());
+    let needs_punct = require_punct && !restrict_special && !digits_only
         && !out.iter().any(|c| !c.is_ascii_alphanumeric());
-    let mut needs_upper = require_mixed_case && !digits_only && !out.iter().any(|c| c.is_ascii_uppercase());
-    let mut needs_lower = require_mixed_case && !digits_only && !out.iter().any(|c| c.is_ascii_lowercase());
+    let needs_upper = require_mixed_case && !digits_only && !out.iter().any(|c| c.is_ascii_uppercase());
+    let needs_lower = require_mixed_case && !digits_only && !out.iter().any(|c| c.is_ascii_lowercase());
 
     if needs_digit || needs_punct || needs_upper || needs_lower {
         let fix_salt = format!("{}\nfix", salt_base);
         let fix = derive_block(master_bytes, fix_salt.as_bytes(), pbkdf2_iters, 32);
         let mut idx = 0usize;
 
-        let mut next_byte = |fix: &[u8], idx: &mut usize| {
+        let next_byte = |fix: &[u8], idx: &mut usize| {
             let b = fix[*idx % fix.len()];
             *idx += 1;
             b
         };
 
-        let mut pick_pos = |fix: &[u8], idx: &mut usize| {
+        let pick_pos = |fix: &[u8], idx: &mut usize| {
             let b = next_byte(fix, idx);
             pos_from_byte(b, len)
         };
 
-        let mut pick_from = |set: &[u8], fix: &[u8], idx: &mut usize| {
+        let pick_from = |set: &[u8], fix: &[u8], idx: &mut usize| {
             let b = next_byte(fix, idx);
             set[(b as usize) % set.len()]
         };

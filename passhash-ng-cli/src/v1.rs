@@ -1,4 +1,4 @@
-use base64::engine::general_purpose::STANDARD;
+use base64::engine::general_purpose::STANDARD_NO_PAD;
 use base64::Engine;
 use hmac::{Hmac, Mac};
 use sha1::Sha1;
@@ -9,14 +9,12 @@ type HmacSha1 = Hmac<Sha1>;
 // [`PassHashCommon.generateHashWord()`](../../Password%20Hasher%20NG_fichiers/passhash-common.js:59)
 //
 // Important: browser v1 uses a JS SHA1 implementation with chrsz=8, i.e. only the low 8 bits
-// of each char code are used. To match that, we treat Rust strings as bytes via lossy 8-bit mapping.
+// of each UTF-16 code unit are used. To match that, strings go through UTF-16 code units
+// (charCodeAt semantics, including surrogate pairs for astral chars), keeping the low byte.
 
 fn to_js_8bit_bytes(s: &str) -> Vec<u8> {
-    // Emulate: (str.charCodeAt(i) & 0xFF)
-    // NOTE: Rust str is UTF-8; iterating chars gives Unicode scalar values.
-    // We intentionally map each char to its code point low byte to match JS's 8-bit mode
-    // when strings contain only Latin-1-ish characters. For full fidelity, inputs should be ASCII.
-    s.chars().map(|c| (c as u32 & 0xFF) as u8).collect()
+    // Emulate: (str.charCodeAt(i) & 0xFF) over UTF-16 code units
+    s.encode_utf16().map(|u| (u & 0xFF) as u8).collect()
 }
 
 fn b64_hmac_sha1_js8(key: &str, data: &str) -> String {
@@ -26,7 +24,9 @@ fn b64_hmac_sha1_js8(key: &str, data: &str) -> String {
     let mut mac = HmacSha1::new_from_slice(&key_bytes).expect("HMAC can take key of any size");
     mac.update(&data_bytes);
     let out = mac.finalize().into_bytes();
-    STANDARD.encode(out)
+    // The browser's binb2b64 runs with b64pad="": 27 chars for a 20-byte digest, no '='.
+    // Padding would shift the checksum seed (sum of char codes) and move every injection.
+    STANDARD_NO_PAD.encode(out)
 }
 
 fn inject_special_character(
