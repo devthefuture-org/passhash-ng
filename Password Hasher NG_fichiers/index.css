@@ -6,7 +6,7 @@
   --bg: #f4f5f7;
   --card: #ffffff;
   --text: #16181d;
-  --muted: #6b7280;
+  --muted: #5d6674;
   --border: #d7dae0;
   --border-strong: #b6bcc8;
   --accent: #4f46e5;
@@ -181,7 +181,6 @@ body {
 
 .control input::placeholder {
   color: var(--muted);
-  opacity: 0.6;
 }
 
 .control input:focus-visible {
@@ -376,6 +375,8 @@ body {
 .options-toggle:focus-visible {
   outline: none;
   color: var(--accent);
+  box-shadow: 0 0 0 3px var(--ring);
+  border-radius: 8px;
 }
 
 .options-toggle .chevron {
@@ -620,6 +621,12 @@ body {
 @media (max-width: 480px) {
   body {
     padding: 12px 10px 28px;
+  }
+
+  /* Scrolls with the page: a fixed pill would cover the Hashword row and
+     steal its taps once the card scrolls under it. */
+  .theme-switch {
+    position: absolute;
   }
 
   .card {

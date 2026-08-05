@@ -27,7 +27,11 @@
 
 
   var notyf = new Notyf();
+  // Copy must never ship a stale value: wait for the in-flight derivation
+  // (and any that supersedes it) before reading the field.
+  var settled = function(){ return Promise.resolve(); }; // rebound in main()
   async function copyTextToClipboard() {
+    await settled();
     if(!hash.value.length){
       return;
     }
@@ -76,7 +80,7 @@
 
     bump.addEventListener('click', function(e){
       tag.value = PassHashCommon.bumpSiteTag(tag.value);
-      hashChange()
+      scheduleHashChange()
     });
 
     copy.addEventListener('click', function(e){
@@ -105,9 +109,21 @@
     }
 
     var hashChangeToken = 0;
+    var lastDerivation = Promise.resolve();
+    function scheduleHashChange(e){
+      lastDerivation = hashChange(e);
+      return lastDerivation;
+    }
+    // Resolves only when the field reflects the LATEST config: re-awaits as
+    // long as new derivations superseded the one being awaited.
+    settled = async function(){
+      var t;
+      do { t = hashChangeToken; await lastDerivation; } while (t !== hashChangeToken);
+    };
     async function hashChange(e){
       var token = ++hashChangeToken;
       hash.classList.add('deriving');
+      hash.value = '';
     var cfg = generateConfig();
     var hashWordSize = cfg.replace( /^\D+/g, '');
       var requireDigit = ( cfg.indexOf('d') != -1 ? true : false );
@@ -167,8 +183,8 @@
     }
 
     Array.from(inputs).forEach(function(input){
-      input.addEventListener('input', hashChange);
-      input.addEventListener('change', hashChange);
+      if (input.id === 'unmask') return; // display-only: must not restart derivation
+      input.addEventListener('input', scheduleHashChange);
     })
 
     hash.addEventListener('click', selectAll)
@@ -188,8 +204,8 @@
     key.addEventListener('keydown', async function(e){
       if (e.key !== 'Enter') return;
       e.preventDefault();
-      await hashChange();
-      copyTextToClipboard();
+      scheduleHashChange();
+      copyTextToClipboard(); // settles internally before reading the field
     });
 
     // Theme override: '' = follow system; persisted per-site
